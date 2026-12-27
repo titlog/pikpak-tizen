@@ -23,7 +23,7 @@ const br = await chromium.launch({ executablePath: chromePath(), args: ['--autop
 const page = await br.newPage({ viewport: { width: 1920, height: 1080 } });
 let done; const end = new Promise(r => { done = r; }), t = setTimeout(() => { console.log('超时'); done(1); }, +(process.env.MAX || 420000));
 let fails = 0;
-page.on('console', m => { const s = m.text(); if (process.env.LOG || /^(st|onerror):/.test(s)) console.log(s.slice(0, 240)); if (/st: FAIL/.test(s)) fails++; if (/st: (结束|FAIL 自测自己抛了)/.test(s)) done(fails); });
+page.on('console', m => { const s = m.text(); if (process.env.LOG || /^(st|onerror):/.test(s)) console.log(s.slice(0, 240)); if (/st: FAIL/.test(s)) fails++; if (/st: (结束|FAIL 自测自己抛了|FAIL 连得上)/.test(s)) done(fails); });
 page.on('pageerror', e => { console.log('pageerror ' + e.message); fails++; });
 await page.goto(`http://127.0.0.1:${srv.address().port}/index.html`);
 const n = await end; clearTimeout(t); await br.close(); srv.close(); process.exit(n ? 1 : 0);

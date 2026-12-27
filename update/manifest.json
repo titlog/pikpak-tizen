@@ -1,0 +1,4 @@
+{
+ "manifest": "{\"version\":\"1.0.0\",\"shell\":1,\"sha256\":\"034c5c7d69f6abb35c0a59989780c37312553dc27278120dd98c7a93af825e04\",\"size\":607684,\"date\":\"2026-12-27T13:03:26.113Z\",\"urls\":[\"https://diag.titdev.nl/v1/update/pikpak-tizen/bundle-1.0.0.json\",\"https://cdn.jsdelivr.net/gh/titlog/pikpak-tizen@v1.0.0/update/bundle-1.0.0.json\",\"https://raw.githubusercontent.com/titlog/pikpak-tizen/v1.0.0/update/bundle-1.0.0.json\"]}",
+ "sig": "12shUXj98tPEJWu/PP8dlVns5X86ncyme8vQiSh0GLL+RP9ly3L7uPncXEtSLqCf7hJB21Dhe9FiL5dYdpcFDw=="
+}

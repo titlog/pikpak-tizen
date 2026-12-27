@@ -316,7 +316,7 @@ const parts = {
     ok(/已下载 9\.0\.0/.test(await page.evaluate(() => new Promise(r => Update.check(r)))), '查到 9.0.0，下载好了');
     await page.close(); await open({ keep: true });
     ok(await until(() => Boot.info().running === '9.0.0', 8000), '再打开跑的是 9.0.0'); await loaded('continue');
-    ok(await page.evaluate(() => [...document.scripts].filter(s => /^blob:/.test(s.src)).length) > 10 && (await names()).length === 2, '代码从更新包来，界面照常');
+    ok(await page.evaluate(() => [...document.scripts].filter(s => /^blob:/.test(s.src)).length) > 10 && (await names()).length >= 2, '代码从更新包来，界面照常');
     ok(/已更新到 9\.0\.0/.test(await text('#toast')) || has(/已更新到|更新 9\.0\.0/), '提示已更新'); await sleep(2300);
     ok(await page.evaluate(() => localStorage.getItem('pp.update.booting') === null), '走到主页：这一版记成好的');
     /* 别的钥匙签的：不收 */

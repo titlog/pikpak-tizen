@@ -203,6 +203,7 @@
         ["pp.session.fake", "pp.progress.v1", "pp.prefs.v1", "pp.lastView.v1", "pp.sort.v1"].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
         if (!sessionStorage.getItem("walk")) { sessionStorage.setItem("walk", localStorage.getItem("pp.lang.v1") || "-"); localStorage.setItem("pp.lang.v1", "zh"); location.reload(); return; }
         var lang0 = sessionStorage.getItem("walk");
+        if (!Diag.enabled()) { Diag.setEnabled(true); }          // 上一次走查断在「关掉」那一步的话
         sessionStorage.removeItem("walk");
         if (lang0 === "-") { localStorage.removeItem("pp.lang.v1"); } else { localStorage.setItem("pp.lang.v1", lang0); }
 

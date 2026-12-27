@@ -272,9 +272,10 @@
         await goTo("Wpgs"); await watch("PGS 图形字幕的 MKV"); await leave();
 
         /* 电视放不了的：换转码 */
-        var avi = app.view().items.filter(function (x) { return x.ext === "avi"; })[0], dts = app.view().items.filter(function (x) { return /DTS/.test(x.name); })[0];
+        var avi = app.view().items.filter(function (x) { return x.ext === "avi"; })[0], dts = app.view().items.filter(function (x) { return /DTS\.Only/.test(x.name); })[0];
         await goTo(avi.id); await watch("AVI"); check(app.alt() && !app.tracks().audio.some(function (a) { return !a.ok; }), "AVI 放的是转码档"); await leave();
-        await goTo(dts.id); await watch("只有 DTS 声音的 MKV"); check(!!app.alt(), "换了有声音的转码档"); await leave();
+        await goTo(dts.id); await watch("只有 DTS 声音的 MKV"); check(!!app.alt() && app.tracks().audio.some(function (a) { return a.current; }), "换了有声音的转码档"); await leave();
+        await goTo("Wdtsac3"); await watch("DTS + AC-3 两条音轨的 MKV"); check(!TV || (!app.alt() && app.tracks().audio.some(function (a) { return a.current && a.codec === "ac-3"; })), "放原画，自动用放得了的 AC-3"); await leave();
 
         /* 坏文件：说清楚、带留 issue 的码 */
         await goTo("Wbad"); await press(K.ok);
@@ -319,7 +320,17 @@
         check(app.screen() === "panel" && document.querySelector("#panel-side svg"), "设置页打开，有扫码的地方");
         var bottom = $("panel-foot").getBoundingClientRect().bottom;
         check(bottom <= 1080, "设置页没有掉出屏幕", Math.round(bottom));
-        await press(K.down, 2); await press(K.ok); check(!Diag.enabled(), "诊断日志关得掉"); await press(K.ok); check(Diag.enabled(), "再开");
+        /* 上传诊断日志（传到 lan.mjs）：收得到，里面没有片名、账号、地址。排在「关掉」前面：关掉会把记下的清空，之后就没东西可传 */
+        await press(K.down, 3);
+        if (TV) {           // 桌面浏览器一律不传（diag.js）
+        await press(K.ok);
+        check(await until(function () { return /已上传/.test($("panel-status").textContent); }, 15000), "上传诊断日志", $("panel-status").textContent.slice(0, 40));
+        var up = {}; try { up = JSON.parse((await knob("")).upload); } catch (e) {}
+        var leak = /Sintel|黑鹰|测试剧|DTS\.Only|测试账号|sign=|fid=|https?:\/\/|AT\d|RT\d|AbCdEf/.exec(JSON.stringify(up.lines || ""));
+        check(up.app === "pikpak-tizen" && up.lines && up.lines.length > 100, "接收端收到整份", (up.lines || []).length + " 行");
+        check(!leak, "里面没有片名、账号、地址", leak ? leak[0] : "");
+        }
+        await press(K.up); await press(K.ok); check(!Diag.enabled(), "诊断日志关得掉"); await press(K.ok); check(Diag.enabled(), "再开");
         await press(K.back); check(app.screen() === "home", "返回关掉设置");
         var end = await knob("");
         check(end.bad.length === 0, "发出去的请求都像样", end.bad.join("；"));

@@ -43,7 +43,7 @@ ids.ep10 = add(show, '测试剧.S01E10.1080p.mp4', { path: 'ep3.mp4', dur: 12, w
 add(show, '测试剧.S01E01.1080p.chs.srt', { sub: true, path: 'ep1.chs.srt', days: 3 });
 ids.long = add('', '黑鹰坠落 国语 高清.mp4', { path: 'tg/e_long_2h.mp4', dur: 7200, w: 1280, h: 720, days: 2, coded: true });
 ids.avi = add('', '很老的片子.avi', { path: 'old.avi', dur: 20, w: 640, h: 480, days: 6, coded: true });
-ids.dts = add('', 'DTS.Only.2010.mkv', { path: 'tg/mkv/m_dts.mkv', dur: 20, w: 1280, h: 720, days: 5, coded: true });
+ids.dts = add('', 'DTS.Only.2010.mkv', { path: 'dtsonly.mkv', dur: 20, w: 1280, h: 720, days: 5, coded: true });
 ids.raw = add('', '没有转码的.mkv', { path: 'tg/mkv/m_h264_aac.mkv', dur: 60, w: 1920, h: 1080, days: 7 });
 ids.hevc = add('', 'HEVC 10bit 片.mkv', { path: 'tg/mkv/m_hevc.mkv', dur: 30, w: 1920, h: 1080, days: 8 });
 const many = ids.many = add('', '很多很多文件', { days: 9 });

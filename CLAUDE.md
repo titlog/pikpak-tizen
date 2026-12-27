@@ -31,7 +31,7 @@ node test/ui.mjs                               # 改了界面、接口、数据�
 node test/i18n.mjs                             # 改了界面上的字之后（deploy.sh 也卡着）
 node tools/collect.mjs | tee -a logs/app.log   # 收集器 :8095，先开
 zsh tools/deploy.sh                            # 检查、签名、装、启动；电视和证书的配置用 ~/.bilibili-tizen.conf
-node test/lan.mjs & zsh tools/deploy.sh --walk # 不用账号的电视走查（约 6 分钟，50 来步）；测完装回正常构建
+node test/lan.mjs & zsh tools/deploy.sh --walk # 不用账号的电视走查（约 3 分钟，56 步，2026-12-27 全过）；测完装回正常构建
 zsh tools/deploy.sh --probe                    # 真账号：真 CDN 多快、原画和转码、AVPlay；要扫码登录；测完装回正常构建
 ```
 
@@ -64,6 +64,8 @@ zsh tools/deploy.sh --probe                    # 真账号：真 CDN 多快、�
   6 条等于 1 条，首字节平均 1 秒全是在排队。桌面 Chrome 上 24 份 256KB：不带 3.7 秒、带了 0.6 秒；`no-store` 这个请求头不管用，`fetch` 的
   `cache: "no-store"` 管用。起先看服务器那头「同时最多 2 条」，以为是三星电视限制了连接数、想摊到四个根域名上绕 ——
   桌面 Chrome 上也是 2 条，才知道不是电视的事。`test/cdn.mjs` 卡着这个头。
+- 电视上量的（2026-12-27，`--speed`，往返 160ms、单连接 1.2MB/s）：1 条 0.81 MB/s，6 条 × 256KB 3.8，6 条 × 1MB 6.05；4K 10 位 HEVC（16 Mbps）1.5–2.4 秒出画面、
+  连放不丢帧。
 - 一份多大自己试（`cdn.js` 的 tuner）：256KB 起，更大的确实更快才放大，最大 1MB。有的机器一个请求超过 256KB 就压到几十 KB/s（wiki 11-10）。
 - `dl-z01a-*` 的地址换到同族别的主机照样能取；**`dl-a10b-*` 不能换**，回 206 但是空的。
 - 放哪一份：上次选的 → 原画 → 引擎拆不了的容器（avi、wmv、rmvb…）、解不了的编码、只有 DTS / TrueHD 声音的，改放最大的转码档。

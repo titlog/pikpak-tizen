@@ -59,6 +59,7 @@ fi
 [ -n "$PP_UPDATE_MANIFEST" ] && { sed -i '' -E "s#^var UPDATE_MANIFEST = \"[^\"]*\";#var UPDATE_MANIFEST = \"$PP_UPDATE_MANIFEST\";#" "$CFG"; echo "  update manifest=$PP_UPDATE_MANIFEST"; }
 # 从源码装的和发布包一样传诊断日志；这个项目自己的电脑上收集器什么都有，~/.pikpak-tizen.conf 里写着 PP_DIAG_TO=off
 [ -f "$HOME/.pikpak-tizen.conf" ] && source "$HOME/.pikpak-tizen.conf"
+[ "$SELFTEST" = walk ] && PP_DIAG_TO="$FAKE/v1/upload"
 [ -n "$PP_DIAG_TO" ] && { sed -i '' -E "s#^var DIAG_TO = \"[^\"]*\";#var DIAG_TO = \"$PP_DIAG_TO\";#" "$CFG"; echo "  diag -> $PP_DIAG_TO"; }
 
 echo "== packaging =="

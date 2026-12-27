@@ -19,11 +19,13 @@ add(dir, 'Sintel.2010.1080p.chs.srt', { id: 'Wsub', sub: true, path: 'tg/readme/
 add('', 'Sintel 4K HEVC 10bit EAC3.mkv', { id: 'W4k', path: 'hevc4k10.mkv', dur: 60, w: 3840, h: 1636, days: 0.3, coded: true, variants: S });
 add('', '坏掉的文件.mkv', { id: 'Wbad', path: 'broken.mkv', dur: 600, w: 1920, h: 1080, days: 0.4 });
 add('', 'EAC3 音轨.mkv', { id: 'Weac3', path: 'tg/mkv/m_eac3.mkv', dur: 60, w: 1280, h: 720, days: 0.5 });
+/* DTS + AC-3 两条：电视放得了 AC-3，该放原画的那条，不该换转码 */
+add('', 'DTS 加 AC3.mkv', { id: 'Wdtsac3', path: 'tg/mkv/m_dts.mkv', dur: 20, w: 1280, h: 720, days: 0.55, coded: true });
 add('', '图形字幕 PGS.mkv', { id: 'Wpgs', path: 'tg/mkv/m_pgs.mkv', dur: 60, w: 1280, h: 720, days: 0.6 });
 add('', '不给地址的 2.mkv', { id: 'Wnolink', path: 'ep1.mp4', dur: 12, w: 1280, h: 720, days: 0.45, nolink: true });
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let conns = 0, out = 0, peak = 0;
+let conns = 0, out = 0, peak = 0, upload = '';
 /* 新连接（socket）开了几个、按主机名分：看电视对一个主机名开几条 */
 const byHost = {};
 const live = {};
@@ -61,10 +63,11 @@ http.createServer(async (req, res) => {
   if (/^dl-/.test(req.headers.host || '')) { cdn(u, req, res); return; }
   let body = ''; for await (const c of req) body += c;
   let a;
-  if (u.pathname === '/knob') {        // 走查自己拧：/knob?sig=v2、/knob?dead=dl-z01a-0053、/knob?reset=1
-    if (u.searchParams.get('reset')) { resetTokens(); Object.assign(knobs, { sig: 'v1', dead: null, confirmAfter: 2 }); Object.assign(seen, { plays: [], s403: 0, s503: 0 }); }
+  if (u.pathname === '/v1/upload') { upload = body; fs.writeFileSync(new URL('../logs/upload.json', import.meta.url), body); a = { status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ id: 'walk' + body.length }) }; }      // 诊断日志：冒充接收端，留一份看
+  else if (u.pathname === '/knob') {        // 走查自己拧：/knob?sig=v2、/knob?dead=dl-z01a-0053、/knob?reset=1
+    if (u.searchParams.get('reset')) { resetTokens(); Object.assign(knobs, { sig: 'v1', dead: null, confirmAfter: 2 }); Object.assign(seen, { plays: [], s403: 0, s503: 0, bad: [], refresh: 0 }); }
     for (const k of ['sig', 'dead']) if (u.searchParams.has(k)) knobs[k] = u.searchParams.get(k) || null;
-    a = { status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ plays: seen.plays.slice(-5), s403: seen.s403, s503: seen.s503, bad: seen.bad, peak }) };
+    a = { status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify({ plays: seen.plays.slice(-5), s403: seen.s403, s503: seen.s503, bad: seen.bad, peak, upload }) };
   } else if (u.pathname === '/static/cloud.srt') a = cloudSub();
   else if (u.pathname.startsWith('/static/')) a = thumb(u);
   else {

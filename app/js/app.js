@@ -640,7 +640,7 @@
                 return Cdn.sizeOf(from.urls[0]);
             }); }
             if (S.playGen !== g) { return; }
-            var q = S.alt ? S.alt.q : "", hkey = Store.key(it) + "|" + q + "|" + size;
+            var q = S.alt ? S.alt.q : "", hkey = Store.key(it) + "|" + q + "|" + size + "|" + I18n.lang;      // 头里带着「电视放不了 DTS」这样的话，换了语言要重读
             src = Cdn.source({ urls: from.urls, size: size, until: from.until, hosts: spare(d), again: function () {
                 return detail(it, true).then(function (n) {
                     S.det = n;

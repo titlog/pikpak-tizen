@@ -15,7 +15,7 @@ const srv = http.createServer((q, r) => {
   if (p === '/report') { r.writeHead(200).end('ok'); return; }
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404).end(); return; }
   let b = fs.readFileSync(f);
-  if (p === '/js/config.js') b = `var REPORT_TO = location.origin, UPDATE_MANIFEST = "", DIAG_TO = "off", SELFTEST = "${mode}", PP_FAKE = "http://${ip}:8094";`;
+  if (p === '/js/config.js') b = `var REPORT_TO = location.origin, UPDATE_MANIFEST = "", DIAG_TO = "http://${ip}:8094/v1/upload", SELFTEST = "${mode}", PP_FAKE = "http://${ip}:8094";`;
   r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream' }).end(b);
 }).listen(0);
 await new Promise(r => srv.once('listening', r));

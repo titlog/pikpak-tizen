@@ -51,8 +51,16 @@ const make = (line, o = {}) => { const w = world(line); w.size = size; return [w
 
 await t('顺序、内容都对，从中间开始也对；一共不超过 6 条', async () => { const [w, s] = make(() => good); await read(w, s, 0, 8 * MB); await read(w, s, 77 * MB + 333, 8 * MB); assert.ok(w.max <= 6, w.max); assert.equal(s.stats().max, 6); });
 await t('读到文件尾：最后一份短的，不多要', async () => { const [w, s] = make(() => good); const n = await read(w, s, size - 3 * MB, Infinity); assert.equal((size - n) % (512 * KB), 0); assert.ok(w.reqs.every(r => r.a + r.n <= size)); });
-await t('好机器：份自己放大到 1MB', async () => { const [w, s] = make(() => good); await read(w, s, 0, 48 * MB); assert.equal(s.stats().part, 1024); });
-await t('超过 256KB 就压速的机器：退回 256KB', async () => { const [w, s] = make(() => ({ rtt: 160, rate: 1200, cliff: 256 * KB, slow: 90 })); await read(w, s, 0, 30 * MB); assert.equal(s.stats().part, 256); const big = w.reqs.filter(r => r.n > 256 * KB).length; assert.ok(big <= 24, '试探花了 ' + big + ' 份'); });
+/* 份多大：直接喂给 tuner 造出来的耗时，不看真的时钟（按时钟测，机器一忙就误报，2026-12-27）。jit：每份的耗时随机上下浮动这么多 */
+function tuned(model, parts, jit = 0) {
+  const tn = world(() => good).Cdn._tuner([256 * KB, 512 * KB, 1024 * KB]); let now = 0, big = 0, seed = 7;
+  for (let i = 0; i < parts; i++) { const n = tn.size(); if (n > 256 * KB) big++; seed = (seed * 16807) % 2147483647; const ms = model(n) * (1 + jit * (seed / 2147483647 * 2 - 1)); now += ms / 6; tn.add(n, ms, now); }
+  return { size: tn.size() / KB, big };
+}
+const plain = n => 160 + n / 1200, cliff = n => 160 + Math.min(n, 256 * KB) / 1200 + Math.max(0, n - 256 * KB) / 90;
+await t('好机器：份自己放大到 1MB，耗时上下浮动 30% 也一样', async () => { assert.equal(tuned(plain, 60).size, 1024); assert.equal(tuned(plain, 200, 0.3).size, 1024); });
+await t('超过 256KB 就压速的机器：试一轮就退回 256KB', async () => { const r = tuned(cliff, 60); assert.equal(r.size, 256); assert.ok(r.big <= 12, '试探花了 ' + r.big + ' 份'); assert.equal(tuned(cliff, 60, 0.2).size, 256); });
+await t('放大之后取出来的字节还是对的', async () => { const [w, s] = make(() => good); await read(w, s, 0, 48 * MB); });
 await t('刚开始的几份小：先到先放', async () => { const [w, s] = make(() => good); await read(w, s, 10 * MB, MB); assert.ok(w.reqs.slice(0, 6).every(r => r.n === 128 * KB)); });
 await t('不放行（throttle）就不接着要', async () => { const [w, s] = make(() => good); let n = 0; const p = read(w, s, 0, 50 * MB, async () => { if (++n > 4) await new Promise(() => {}); }); p.catch(() => {}); await new Promise(r => setTimeout(r, 300)); const c = w.reqs.length; await new Promise(r => setTimeout(r, 300)); assert.equal(w.reqs.length, c); });
 await t('签名过期：几条一起 403，只重取一次地址，读出来的还是对的', async () => {

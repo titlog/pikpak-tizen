@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>PikPak</title>
+<meta name="referrer" content="no-referrer">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- 主页：左边一栏（平时收起来，按左键滑出），右边网格 -->
+<div id="home" class="hide">
+  <div id="rail">
+    <div id="brand">PikPak</div>
+    <div id="rail-list"></div>
+    <div id="rail-who"></div>
+  </div>
+  <div id="dim"></div>
+  <div id="main">
+    <div id="head"><span id="crumb"></span><span id="count"></span></div>
+    <div id="grid-wrap"><div id="grid"></div></div>
+    <div id="empty"></div>
+    <div id="busy"><div class="ring"></div></div>
+  </div>
+</div>
+
+<!-- 播放器 -->
+<div id="player">
+  <video id="v"></video>
+  <!-- 字幕（subs.js）：图形字幕（PGS）画在画布上，文字字幕是 div -->
+  <canvas id="subpic" width="1920" height="1080"></canvas>
+  <div id="sub"></div>
+  <div id="subtop"></div>
+  <div id="spin"><div class="ring"></div><div id="spin-text"></div></div>
+  <div id="seekhint"></div>
+  <div id="ov">
+    <div id="ov-title"></div>
+    <div id="ov-bar"><div id="ov-buf"></div><div id="ov-fill"></div><div id="ov-dot"></div></div>
+    <div id="ov-row"><span id="ov-time"></span><span id="ov-keys" data-i18n>确认 暂停 · 长按确认 清晰度 / 字幕 / 音轨 / 速度 · ←→ ↑↓ 快进快退 · 返回 回列表</span></div>
+  </div>
+  <div id="perr"></div>
+  <!-- 长按确认键 -->
+  <div id="menu"><div id="menu-wrap"><div id="menu-list"></div></div><div id="menu-foot" data-i18n>↑↓ 选 · 确认 · ←→ 调速度、画面、字幕时间 · 返回 关掉</div></div>
+  <!-- 放完了、有下一集 -->
+  <div id="upnext"><div class="h" data-i18n>接着放下一集</div><div class="t" id="upnext-t"></div><div class="k" id="upnext-k"></div></div>
+</div>
+
+<!-- 扫码登录 -->
+<div id="login">
+  <div class="left">
+    <h1 data-i18n>登录 PikPak</h1>
+    <div class="step"><b>1</b><span data-i18n>用手机相机扫右边的码</span></div>
+    <div class="step"><b>2</b><span data-i18n>在打开的网页里登录 PikPak</span></div>
+    <div class="step"><b>3</b><span data-i18n>点「确认」，电视上会自己进去</span></div>
+    <div id="login-note"></div>
+  </div>
+  <div class="right"><div id="qr"></div><div id="qr-left"></div></div>
+</div>
+
+<!-- 一列选项的面板：设置、长按卡片的菜单、确认删除、排序 -->
+<div id="panel"><div class="box"><div class="h" id="panel-h"></div><div class="sub" id="panel-sub"></div><div id="panel-wrap"><div id="panel-list"></div></div><div id="panel-status"></div><div class="foot" id="panel-foot"></div></div><div id="panel-side"></div></div>
+
+<!-- 打字：搜索、添加链接 -->
+<div id="ask"><div class="box"><div class="h" id="ask-h"></div><div class="sub" id="ask-sub"></div><input id="ask-in" type="text" autocomplete="off" spellcheck="false"><div id="ask-msg"></div><div id="ask-recent"></div></div></div>
+
+<div id="toast"></div>
+
+<script src="js/config.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>

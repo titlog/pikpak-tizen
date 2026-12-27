@@ -1,0 +1,1 @@
+{ "name": "pikpak-tizen-tools", "private": true, "type": "module", "devDependencies": { "acorn": "^8.14.0" } }

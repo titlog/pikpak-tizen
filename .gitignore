@@ -1,0 +1,10 @@
+*.wgt
+logs/
+.buildResult/
+test/media/
+app/.manifest.tmp
+app/*signature*.xml
+NOTES.local.md
+node_modules/
+
+dist/

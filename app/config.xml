@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets"
+        xmlns:tizen="http://tizen.org/ns/widgets"
+        id="https://github.com/titlog/pikpak-tizen"
+        version="1.0.0"
+        viewmodes="maximized">
+
+    <tizen:application id="PikPakTvA0.PikPak"
+                       package="PikPakTvA0"
+                       required_version="5.0"/>
+
+    <access origin="*" subdomains="true"/>
+    <!-- 刻意不写 <tizen:allow-navigation> 和任何 <tizen:content-security-policy*>：写了任何一个，应用就进「CSP 模式」、
+         套默认策略，blob: 的脚本（自动更新）和视频地址都会被静默拦掉。见 ../tizen-tv-notes 第 3 节。 -->
+
+    <content src="index.html"/>
+    <icon src="icon.png"/>
+    <name>PikPak</name>
+    <description>Unofficial PikPak client for Samsung TV</description>
+
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+
+    <tizen:profile name="tv-samsung"/>
+    <tizen:setting screen-orientation="landscape"
+                   context-menu="disable"
+                   background-support="disable"
+                   encryption="disable"
+                   install-location="auto"
+                   hwkey-event="enable"/>
+</widget>

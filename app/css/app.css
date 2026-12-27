@@ -1,0 +1,146 @@
+/* 1920×1080 固定画布。照兄弟项目的教训：不用 CSS 滤镜（和解码器抢 GPU）；整块移动的内容常驻一个合成层；焦点放大不做过渡；
+ * flex 的 gap 要 Chromium 84（Tizen 6.5）才有，这里要跑到 Tizen 5.0，一律用 margin。主色 #4d7cff。 */
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #0b0e14; color: #e8ebf2; font-family: "Samsung One", "Noto Sans CJK SC", sans-serif; }
+
+/* ---------- 主页 ---------- */
+#home { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#home.hide { display: none; }
+#rail { position: absolute; left: 0; top: 0; width: 420px; height: 1080px; background: #131824; z-index: 3; transform: translateX(-420px); transition: transform 0.15s ease-out; will-change: transform; }
+#home.railopen #rail { transform: translateX(0); box-shadow: 12px 0 40px rgba(0, 0, 0, 0.6); }
+#dim { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #000; opacity: 0; z-index: 2; transition: opacity 0.15s; pointer-events: none; }
+#home.railopen #dim { opacity: 0.55; }
+#brand { height: 130px; line-height: 130px; padding-left: 48px; font-size: 44px; font-weight: bold; color: #7b9dff; }
+.src { height: 84px; line-height: 84px; padding: 0 28px 0 42px; font-size: 32px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #b3bacb; border-left: 6px solid transparent; }
+.src .k { display: inline-block; width: 60px; height: 84px; color: #6d778e; vertical-align: top; }
+.src .k svg { width: 36px; height: 36px; margin-top: 24px; display: block; }
+.src.cur { color: #fff; border-left-color: #4d7cff; }
+.src.focus { background: #4d7cff; color: #fff; }
+.src.focus .k { color: #dbe5ff; }
+#rail-who { position: absolute; left: 48px; right: 40px; bottom: 44px; font-size: 24px; line-height: 1.6; color: #8a93a8; }
+#rail-who div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rail-who .bar { height: 8px; margin: 10px 0; background: #2a3145; border-radius: 4px; }
+#rail-who .bar i { display: block; height: 8px; background: #4d7cff; border-radius: 4px; }
+
+#main { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#head { position: absolute; left: 60px; top: 0; width: 1800px; height: 110px; line-height: 110px; font-size: 36px; }
+#crumb { display: inline-block; max-width: 1560px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; color: #cfd6e6; }
+#count { float: right; font-size: 26px; color: #6d778e; }
+#grid-wrap { position: absolute; top: 110px; left: 0; width: 1920px; height: 970px; overflow: hidden; }
+#grid { position: relative; will-change: transform; transition: transform 0.12s ease-out; }
+.card { position: absolute; width: 576px; height: 450px; }
+.thumb { position: relative; width: 576px; height: 324px; background: #1a2030; border-radius: 12px; overflow: hidden; }
+.thumb img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.ph { position: absolute; left: 0; top: 0; width: 100%; height: 100%; box-sizing: border-box; padding: 0 40px; display: flex; align-items: center; justify-content: center; text-align: center; overflow: hidden; }
+.ph span { font-size: 36px; line-height: 1.35; font-weight: bold; color: #aab4cc; max-height: 146px; overflow: hidden; word-break: break-word; }
+.ph.fold svg { width: 190px; }
+.ph.plus { font-size: 130px; color: #5b84ff; }
+.dur { position: absolute; z-index: 1; right: 10px; bottom: 14px; background: rgba(0, 0, 0, 0.75); color: #fff; font-size: 22px; padding: 2px 10px; border-radius: 5px; }
+.star { position: absolute; z-index: 1; left: 12px; top: 8px; color: #ffcf4d; font-size: 34px; text-shadow: 0 0 6px #000; }
+.prog { position: absolute; z-index: 1; left: 0; bottom: 0; height: 7px; background: #4d7cff; }
+.title { font-size: 30px; line-height: 40px; margin-top: 14px; max-height: 80px; overflow: hidden; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; color: #cfd6e6; }
+.meta { font-size: 24px; color: #78829a; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card.focus .thumb { box-shadow: 0 0 0 6px #4d7cff; }
+.card.focus .title { color: #fff; }
+#empty { position: absolute; top: 320px; left: 60px; width: 1700px; font-size: 36px; line-height: 1.7; color: #9aa4ba; }
+#empty b { color: #ffb45c; font-weight: normal; }
+#empty span { font-size: 28px; color: #6d778e; }
+#busy { position: absolute; left: 0; top: 460px; width: 1920px; display: none; }
+#busy.on { display: block; }
+.ring { width: 72px; height: 72px; margin: 0 auto; border: 8px solid rgba(255, 255, 255, 0.2); border-top-color: #4d7cff; border-radius: 50%; animation: rot 0.9s linear infinite; }
+@keyframes rot { to { transform: rotate(360deg); } }
+
+/* ---------- 播放器 ---------- */
+#player { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #000; display: none; overflow: hidden; }
+#player.on { display: block; }
+video { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #000; }
+/* 盖在视频上的层不能完全不透明，不然 <video> 改了框不生效（tizen-tv-notes 5.3） */
+#ov { position: absolute; left: 0; bottom: 0; width: 1920px; height: 260px; opacity: 0.99; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.85)); display: none; }
+#ov.on { display: block; }
+#ov-title { position: absolute; left: 80px; top: 70px; width: 1760px; font-size: 38px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 6px #000; }
+#ov-bar { position: absolute; left: 80px; top: 145px; width: 1760px; height: 8px; background: rgba(255, 255, 255, 0.25); border-radius: 4px; }
+#ov-buf { position: absolute; left: 0; top: 0; height: 8px; background: rgba(255, 255, 255, 0.35); border-radius: 4px; }
+#ov-fill { position: absolute; left: 0; top: 0; height: 8px; background: #4d7cff; border-radius: 4px; }
+#ov-dot { position: absolute; top: -8px; width: 24px; height: 24px; margin-left: -12px; background: #fff; border-radius: 12px; }
+#ov-row { position: absolute; left: 80px; top: 180px; width: 1760px; font-size: 28px; color: #d0d5e0; }
+#ov-keys { float: right; color: #8a93a8; font-size: 24px; }
+#player.menuon #ov-keys { display: none; }      /* 菜单盖住右半边，露一截半截的字难看 */
+#seekhint { position: absolute; left: 0; top: 440px; width: 1920px; text-align: center; font-size: 64px; font-weight: bold; text-shadow: 0 0 12px #000; display: none; }
+#seekhint .sub { font-size: 30px; font-weight: normal; color: #c3cad9; margin-top: 10px; }
+#spin { position: absolute; left: 0; top: 460px; width: 1920px; text-align: center; display: none; }
+#spin.on { display: block; }
+#spin-text { margin-top: 24px; font-size: 28px; color: #c3cad9; text-shadow: 0 0 6px #000; }
+#spin-text .sub { margin-top: 10px; font-size: 24px; color: #8a93a8; }
+#perr { position: absolute; left: 200px; top: 300px; width: 1520px; text-align: center; font-size: 38px; line-height: 1.6; display: none; }
+#perr .sub { font-size: 28px; color: #8a93a8; margin-top: 12px; }
+.report { display: flex; align-items: center; justify-content: center; text-align: left; margin-top: 50px; }
+.report .rq { flex: none; width: 240px; height: 240px; border-radius: 10px; overflow: hidden; margin-right: 36px; }
+.report .rt { font-size: 28px; line-height: 1.6; color: #8a93a8; max-width: 900px; }
+
+/* 字幕（subs.js）：白字黑边用一圈 text-shadow；进度条出来时抬到它上面 */
+#sub, #subtop { position: absolute; left: 140px; width: 1640px; text-align: center; line-height: 1.32; color: #fff; white-space: pre-line; pointer-events: none; font-weight: 600;
+  text-shadow: -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000, 0 3px 0 #000, 0 -3px 0 #000, 3px 0 0 #000, -3px 0 0 #000, 0 0 10px #000; }
+#sub { bottom: 64px; font-size: 54px; }
+#subtop { top: 56px; font-size: 46px; }
+#player.ovon #sub { bottom: 280px; }
+#subpic { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+
+#menu { position: absolute; right: 0; top: 0; width: 760px; height: 1080px; background: rgba(15, 19, 29, 0.95); display: none; box-shadow: -12px 0 40px rgba(0, 0, 0, 0.6); }
+#menu.on { display: block; }
+#menu-wrap { position: absolute; left: 0; top: 0; width: 760px; height: 980px; overflow: hidden; }
+#menu-list { padding-top: 36px; will-change: transform; }
+#menu .mh { font-size: 26px; color: #78829a; padding: 26px 48px 8px; }
+#menu .mi { font-size: 32px; height: 68px; line-height: 68px; padding: 0 40px 0 48px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #d0d5e0; }
+#menu .mi .ck { display: inline-block; width: 44px; color: #4d7cff; }
+#menu .mi.dis { color: #5a6377; }
+#menu .mi.focus { background: #4d7cff; color: #fff; }
+#menu .mi.focus .ck { color: #fff; }
+#menu-foot { position: absolute; left: 48px; bottom: 34px; font-size: 24px; color: #6d778e; }
+
+#upnext { position: absolute; right: 80px; bottom: 110px; width: 760px; background: rgba(15, 19, 29, 0.94); border-radius: 14px; padding: 30px 40px; display: none; box-shadow: 0 0 40px rgba(0, 0, 0, 0.6); }
+#upnext.on { display: block; }
+#upnext .h { font-size: 26px; color: #8a93a8; }
+#upnext .t { font-size: 40px; margin-top: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#upnext .k { font-size: 26px; color: #8a93a8; margin-top: 18px; }
+
+/* ---------- 扫码登录 ---------- */
+#login { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #101522; display: none; }
+#login.on { display: block; }
+#login .left { position: absolute; left: 150px; top: 250px; width: 900px; }
+#login h1 { font-size: 72px; margin: 0 0 60px; }
+#login .step { font-size: 40px; line-height: 64px; margin-bottom: 34px; color: #cfd6e6; }
+#login .step b { display: inline-block; width: 64px; height: 64px; margin-right: 30px; border-radius: 32px; background: #4d7cff; color: #fff; text-align: center; font-size: 34px; }
+#login-note { font-size: 32px; color: #ffb45c; margin-top: 50px; }
+#login .right { position: absolute; left: 1150px; top: 200px; width: 600px; text-align: center; }
+#qr { width: 600px; height: 600px; background: #fff; border-radius: 16px; overflow: hidden; }
+#qr svg { width: 100%; height: 100%; display: block; }
+#qr-left { font-size: 28px; color: #8a93a8; margin-top: 24px; }
+
+/* ---------- 面板、打字 ---------- */
+#panel, #ask { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #0b0e14; display: none; z-index: 5; }
+#panel.on, #ask.on { display: block; }
+#panel .box, #ask .box { position: absolute; left: 460px; top: 150px; width: 1000px; }
+#panel .h, #ask .h { font-size: 52px; line-height: 1.3; margin-bottom: 20px; max-height: 136px; overflow: hidden; word-break: break-word; }
+#panel .sub, #ask .sub { font-size: 28px; line-height: 1.6; color: #8a93a8; margin-bottom: 34px; }
+#panel-wrap { max-height: 588px; overflow: hidden; }
+#panel .ai { font-size: 36px; height: 84px; line-height: 84px; padding: 0 30px; border-radius: 12px; color: #d0d5e0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#panel .ai .ck { display: inline-block; width: 54px; color: #4d7cff; }
+#panel .ai .k { float: right; font-size: 28px; color: #78829a; margin-left: 24px; }
+#panel .ai.focus { background: #4d7cff; color: #fff; }
+#panel .ai.focus .ck, #panel .ai.focus .k { color: #dbe5ff; }
+#panel .foot { font-size: 24px; color: #6d778e; margin-top: 34px; }
+#panel-status { font-size: 26px; line-height: 1.6; color: #b3bacb; margin-top: 28px; }
+#panel.wide .box { left: 240px; top: 110px; }
+#panel-side { position: absolute; left: 1400px; top: 250px; width: 340px; display: none; }
+#panel.wide #panel-side { display: block; }
+#panel-side .rq { width: 340px; height: 340px; border-radius: 12px; overflow: hidden; }
+#panel-side .rt { font-size: 26px; line-height: 1.6; color: #8a93a8; margin-top: 24px; }
+.rq svg { width: 100%; height: 100%; display: block; }
+#ask input { font-size: 42px; width: 960px; padding: 16px 18px; border: 3px solid #333c52; border-radius: 12px; background: #1a2030; color: #fff; outline: none; }
+#ask input:focus { border-color: #4d7cff; }
+#ask-msg { font-size: 28px; color: #ffb45c; min-height: 40px; margin: 20px 0; }
+#ask-recent .q { display: inline-block; font-size: 30px; padding: 10px 26px; margin: 0 16px 16px 0; border-radius: 30px; background: #1a2030; color: #c3cad9; }
+#ask-recent .q.focus { background: #4d7cff; color: #fff; }
+
+#toast { position: absolute; left: 0; bottom: 70px; width: 1920px; text-align: center; display: none; z-index: 9; }
+#player.on ~ #toast { bottom: auto; top: 60px; }
+#toast span { display: inline-block; max-width: 1600px; background: rgba(32, 39, 56, 0.96); color: #fff; font-size: 30px; padding: 16px 36px; border-radius: 40px; }

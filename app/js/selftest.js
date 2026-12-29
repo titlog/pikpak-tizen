@@ -215,6 +215,24 @@
         check(app.view().items.length === 2, "继续观看：手机上看过的两部", app.view().items.length);
         check(await until(function () { var i = document.querySelector("#c0 img"); return i && i.naturalWidth > 0; }, 8000), "封面出来了");
 
+        /* 续期（2026-12-29）：假的 PikPak 和真的一样，浏览器带 client_secret 来续就 403 */
+        var was = JSON.parse(localStorage.getItem("pp.session.fake")), rerr = "";
+        try { await PP._refresh(); } catch (e) { rerr = e.message; }
+        var fresh = JSON.parse(localStorage.getItem("pp.session.fake") || "null");
+        check(!rerr && fresh && fresh.at !== was.at && fresh.rt !== was.rt, "令牌续得上、新的存下来了", rerr);
+        /* 真的 PikPak 从电视上怎么答：拿一个假令牌去续，要说「令牌不对」（4126），不能是 403「不要把 client_secret 放在浏览器里」 */
+        if (TV) {
+            var real = await new Promise(function (ok) {
+                var x = new XMLHttpRequest();
+                x.open("POST", "https://user.mypikpak.com/v1/auth/token"); x.timeout = 15000;
+                x.setRequestHeader("Content-Type", "application/json");
+                x.onload = function () { ok("HTTP " + x.status + " " + ((/"error_code":\s*(\d+)/.exec(x.responseText) || [])[1] || "")); };
+                x.onerror = x.ontimeout = function () { ok("连不上"); };
+                x.send(JSON.stringify({ client_id: PP._id, grant_type: "refresh_token", refresh_token: "os.selftest-not-a-token" }));
+            });
+            check(real === "HTTP 400 4126", "真的 PikPak 肯看电视发去的续期（假令牌）", real);
+        }
+
         /* 续播、快进、暂停、菜单 */
         if (await watch("续播两小时的 MP4")) {
             check(Math.abs(video.currentTime - 1800) < 25, "从手机上看到的 30:00 接着放", video.currentTime.toFixed(1));
@@ -269,6 +287,7 @@
         }
         await leave();
         await goTo("Weac3"); await watch("E-AC-3 音轨的 MKV"); check(!TV || (app.tracks() || { audio: [] }).audio.some(function (a) { return a.ok && a.current; }), "E-AC-3 当放得了的放"); await leave();
+        await goTo("Wqt"); await watch("苹果写法的 MOV（视频条目末尾补 4 个 0）"); check(!app.alt(), "放的是原画，不是转码"); await leave();
         await goTo("Wpgs"); await watch("PGS 图形字幕的 MKV"); await leave();
 
         /* 电视放不了的：换转码 */

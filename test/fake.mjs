@@ -15,6 +15,7 @@ export const knobs = {
   cut: 0,             // 每 N 个 CDN 请求掐断一个（少给一半）
   confirmAfter: 1,    // 第几次轮询之后算手机上点了确认
   refreshDies: false, // 续期令牌被拒
+  refreshNo: false,   // 续期一律 403（不是令牌的错）
   offline: false,
 };
 export const seen = { cdn: 0, cdnMax: 0, cdnNow: 0, s503: 0, s403: 0, captcha: 0, refresh: 0, plays: [], stars: [], trashed: [], added: [], hosts: {}, api: {}, bad: [] };
@@ -107,9 +108,10 @@ export function api(method, u, h, body) {
   if (p === '/v1/auth/token') {
     if (body.grant_type === 'refresh_token') {
       seen.refresh++;
+      /* 真的 PikPak（2026-12-29 用假令牌问过）：UA 是浏览器又带 client_secret 就 403，不看令牌 */
+      if (body.client_secret || knobs.refreshNo) return fail(403, 7, 'permission_denied', '[Danger], Please Do Not Save Your client_secret in browser, it is NOT SAFE');
       if (knobs.refreshDies) return fail(400, 4126, 'invalid_grant');
       if (body.refresh_token !== 'RT' + rt) { seen.bad.push('拿旧的续期令牌来续'); return fail(400, 4126, 'invalid_grant'); }
-      if (!body.client_secret) seen.bad.push('续期没带 client_secret');
       return json(tokens());
     }
     if (++polls <= knobs.confirmAfter) return fail(400, 4050, 'authorization_pending');

@@ -10,14 +10,14 @@
  *   PP.history() / PP.reportPlay(id, t, d)               播放记录，和手机上的 PikPak 是同一份
  *   PP.recent() / PP.tasks() / PP.addUrl(url) / PP.star(ids, on) / PP.trash(ids) / PP.quota() / PP.me() / PP.cloudSubs(hash, dur)
  *
- * 身份用 PikPak 安卓客户端那一组（client id / secret / salts，各家开源客户端里都是公开的）：设备码授权只有它走得通，
+ * 身份用 PikPak 安卓客户端那一组（client id / salts，各家开源客户端里都是公开的）：设备码授权只有它走得通，
  * 而且不算「第三方应用」（那一类只分到 25% 流量）。
  *
  * 日志：令牌、设备码、签名地址一个字都不写；文件名包 Diag.priv()。 */
 var PP = (function () {
     "use strict";
 
-    var CLIENT_ID = "YNxT9w7GMdWvEOKa", CLIENT_SECRET = "dbw2OtmVEeuUvIptb1Coyg";
+    var CLIENT_ID = "YNxT9w7GMdWvEOKa";
     var PACKAGE = "com.pikcloud.pikpak", VERSION = "1.21.0";
     /* captcha_sign 的盐，顺序不能动 */
     var SALTS = ["", "E32cSkYXC2bciKJGxRsE8ZgwmH/YwkvpD6/O9guSOa2irCwciH4xPHaH", "QtqgfMgHP2TFl", "zOKgHT56L7nIzFzDpUGhpWFrgP53m3G6ML", "S",
@@ -135,26 +135,33 @@ var PP = (function () {
 
     /* ---------- 续期 ---------- */
 
-    var refreshing = null, expiredFn = null;
+    var refreshing = null, expiredFn = null, refused = 0;
     /* 续期令牌真的死了的那几种回答；断网、限流、5xx 不算，留着登录下次再试 */
     var DEAD = { refresh_token_invalid: 1, invalid_grant: 1, invalid_token: 1, token_expired: 1, expired_token: 1, unauthenticated: 1 };
+    /* 不带 client_secret：UA 是浏览器（电视也是）又带着它，PikPak 一律回 403 permission_denied「Please Do Not Save Your client_secret in browser」。
+     * 1.0.0 带了，登录约两小时后续不上，什么都放不了，也不回扫码页（2026-12-28 NGMD-3MT4，连着 81 次） */
     function refresh() {
         if (refreshing) { return refreshing; }
         var rt = session && session.rt;
         if (!rt) { return Promise.reject(PPError(T("还没有登录"), { signedOut: true })); }
         refreshing = (async function () {
             var r = await call("user", "POST", "/v1/auth/token", idHeaders(),
-                               { client_id: CLIENT_ID, client_secret: CLIENT_SECRET, grant_type: "refresh_token", refresh_token: rt });
+                               { client_id: CLIENT_ID, grant_type: "refresh_token", refresh_token: rt });
             var e = envelope(r);
             if (e) {
-                if (e.code !== 9 && (e.code === 4126 || DEAD[e.name2] || e.status === 401)) {
-                    R("续期被拒（" + e.code + " " + e.name2 + "）：要重新扫码");
+                /* 别的 4xx（验证令牌、超时、限流不算）连着三次：再试也是这样，回扫码页比一直放不了好 */
+                var no = e.code !== 9 && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429;
+                refused = no ? refused + 1 : 0;
+                if (e.code !== 9 && (e.code === 4126 || DEAD[e.name2] || e.status === 401 || refused >= 3)) {
+                    R("续期被拒（HTTP " + e.status + " " + e.code + " " + e.name2 + "，连着第 " + refused + " 次）：要重新扫码");
+                    refused = 0;
                     dropSession();
                     e.signedOut = true;
                     if (expiredFn) { setTimeout(expiredFn, 0); }
                 } else { R("续期没成（HTTP " + e.status + " " + e.code + " " + e.name2 + "）：登录留着，下次再试"); }
                 throw e;
             }
+            refused = 0;
             keep(r.json);
             R("续期成了，" + r.ms + "ms，有效 " + Math.round((session.exp - now()) / 60) + " 分钟");
         })();
@@ -461,6 +468,6 @@ var PP = (function () {
         tasks: tasks, addUrl: addUrl, dropTasks: dropTasks, star: star, trash: trash, quota: quota, me: me, vip: vip, cloudSubs: cloudSubs,
         param: param, rootName: function () { return ROOTS[root]; },
         /* 给测试的 */
-        _sign: sign, _api: api
+        _sign: sign, _api: api, _refresh: refresh, _id: CLIENT_ID
     };
 })();

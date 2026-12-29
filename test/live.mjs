@@ -47,6 +47,14 @@ if (good.captcha_token) {
   const j = await r.json();
   ok(!/captcha/.test(j.error || ''), '令牌拿去问接口管用', `HTTP ${r.status} ${j.share_status || j.error || ''}`);
 }
+/* 续期（2026-12-29）：拿假令牌、电视的 UA 去续，要答「令牌不对」；带 client_secret 的话不看令牌就 403（1.0.0 的毛病） */
+{
+  const r = await fetch('https://user.mypikpak.com/v1/auth/token', { method: 'POST', headers: { 'Content-Type': 'application/json',
+    'User-Agent': 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 9.0) AppleWebKit/537.36 (KHTML, like Gecko) 120.0.6099.5/9.0 TV Safari/537.36' },
+    body: JSON.stringify({ client_id: PP._id, grant_type: 'refresh_token', refresh_token: 'os.live-test-not-a-token' }) });
+  const j = await r.json();
+  ok(r.status === 400 && j.error_code === 4126, '电视的 UA 续期，它肯看令牌', `HTTP ${r.status} ${j.error_code} ${j.error}`);
+}
 for (const d of ['mypikpak.com', 'mypikpak.net', 'pikpak.me', 'pikpakdrive.com']) {
   const r = await fetch(`https://api-drive.${d}/drive/v1/about`).catch(e => ({ status: e.message }));
   ok(r.status === 401, '根域名 ' + d + ' 通', 'HTTP ' + r.status);

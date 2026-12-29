@@ -336,6 +336,11 @@ const parts = {
     await page.close(); await open({ keep: true });
     ok(await until(a => a.screen() === 'login', 8000), '续期令牌被拒：回扫码页'); ok(/过期/.test(await text('#login-note')), '说清楚要重扫', await text('#login-note'));
     knobs.refreshDies = false;
+    /* 续期被 403（不是令牌的错）：头两次留着登录，第三次回扫码页 —— 1.0.0 就卡在这里，什么都放不了也不说 */
+    await open(); await loaded('continue'); knobs.refreshNo = true;
+    const tries = await page.evaluate(async () => { const out = []; for (let i = 0; i < 3; i++) { await PP._refresh().catch(() => {}); out.push(PP.signedIn()); } return out; });
+    ok(tries.join() === 'true,true,false' && await until(a => a.screen() === 'login', 5000), '续期连着三次 403：回扫码页', tries);
+    knobs.refreshNo = false;
     knobs.offline = true; await open(); await sleep(4000);
     ok(await app(a => a.screen()) === 'home' && /没取到/.test(await text('#empty')), '断网：留在主页、登录不丢', await text('#empty')); await shot('offline');
     knobs.offline = false; await press(K.ok); ok(await loaded('continue') && (await names()).length > 0, '网回来按确认就好');
@@ -350,7 +355,7 @@ const parts = {
 for (const [name, f] of Object.entries(parts)) {
   if (only && !only.split(',').includes(name)) continue;
   console.log('— ' + name);
-  Object.assign(knobs, { lat: 30, rate: 0, sig: 'v1', dead: null, cut: 0, refreshDies: false, offline: false });
+  Object.assign(knobs, { lat: 30, rate: 0, sig: 'v1', dead: null, cut: 0, refreshDies: false, refreshNo: false, offline: false });
   seen.cdnMax = 0;
   try { await f(); } catch (e) { ok(false, name + ' 抛了', e.message.split('\n')[0]); console.log(logs.slice(-8).map(l => '    ' + l).join('\n')); }
   const js = logs.filter(l => /onerror|pageerror/.test(l));

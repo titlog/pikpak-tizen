@@ -47,7 +47,8 @@ zsh tools/deploy.sh --probe                    # 真账号：真 CDN 多快、�
 
 - **登录走设备码**（RFC 8628）：`user…/v1/auth/device/code` 要码，手机打开 `mypikpak.com/drive/qr-login?…&user_code=…` 确认，电视轮询 `/v1/auth/token`。
   码 300 秒有效、2 秒问一次（实测）；没确认回 4050。身份用安卓客户端那组，设备码只有它走得通，而且不占「第三方应用」那 25% 流量。
-- 续期令牌**用一次换一个**，续完马上存。真死了的回答（4126 / invalid_grant / 401）才回扫码页；断网、限流、5xx 留着登录。
+- 续期令牌**用一次换一个**，续完马上存。真死了的回答（4126 / invalid_grant / 401）才回扫码页；断网、限流、5xx 留着登录；别的 4xx 连着三次也回扫码页。
+- **续期不带 `client_secret`**（2026-12-29）：UA 是浏览器又带着它，一律 403 `permission_denied`。1.0.0 带了，登录约两小时后什么都放不了（NGMD-3MT4）。
 - 设备号跟着登录走：要码、续期、验证令牌都用同一个。
 - 接口回 `error_code 9` + `captcha_…`：按「方法:路径」要一个验证令牌（`captcha_sign` = 盐一轮轮 MD5），重发一次。9 也用在别的错误上，要看 `error` 是不是 captcha 开头。
 - 四个根域名（mypikpak.com / .net、pikpak.me、pikpakdrive.com）是同一套服务，连不上就换。

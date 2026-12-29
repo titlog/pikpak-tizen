@@ -19,6 +19,8 @@ add(dir, 'Sintel.2010.1080p.chs.srt', { id: 'Wsub', sub: true, path: 'tg/readme/
 add('', 'Sintel 4K HEVC 10bit EAC3.mkv', { id: 'W4k', path: 'hevc4k10.mkv', dur: 60, w: 3840, h: 1636, days: 0.3, coded: true, variants: S });
 add('', '坏掉的文件.mkv', { id: 'Wbad', path: 'broken.mkv', dur: 600, w: 1920, h: 1080, days: 0.4 });
 add('', 'EAC3 音轨.mkv', { id: 'Weac3', path: 'tg/mkv/m_eac3.mkv', dur: 60, w: 1280, h: 720, days: 0.5 });
+/* 苹果写法：视频条目末尾补 4 个 0，原样进 init 段会被整段拒收（telegram-tizen/test/gen-extras.mjs 造的） */
+add('', '苹果写法.mov', { id: 'Wqt', path: 'tg/q_qt_tail.mov', dur: 12, w: 640, h: 360, days: 0.52 });
 /* DTS + AC-3 两条：电视放得了 AC-3，该放原画的那条，不该换转码 */
 add('', 'DTS 加 AC3.mkv', { id: 'Wdtsac3', path: 'tg/mkv/m_dts.mkv', dur: 20, w: 1280, h: 720, days: 0.55, coded: true });
 add('', '图形字幕 PGS.mkv', { id: 'Wpgs', path: 'tg/mkv/m_pgs.mkv', dur: 60, w: 1280, h: 720, days: 0.6 });

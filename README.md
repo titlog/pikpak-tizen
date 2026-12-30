@@ -109,9 +109,12 @@ account (free): the first install asks you to sign in to get this TV a certifica
 1. Install [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung/releases) (Windows, macOS, Linux or Android) and
    open it.
 2. Pick your TV, or type its IP.
-3. Download `pikpak-tizen-<version>.wgt` from [Releases](https://github.com/titlog/pikpak-tizen/releases/latest), choose
-   a custom `.wgt` in Apps2Samsung, and install it.
+3. Find **PikPak** in its app list (the community catalog) and install it.
 4. Open PikPak on the TV and scan the code with your phone's camera.
+
+The catalog picks up the latest release from here once a day. For a version it has not picked up yet, or a specific
+one, download `pikpak-tizen-<version>.wgt` from [Releases](https://github.com/titlog/pikpak-tizen/releases/latest)
+and choose a custom `.wgt` in step 3 instead.
 
 **Only an iPhone?** Apps2Samsung has no iOS version; borrow a computer for the install. It is needed once.
 

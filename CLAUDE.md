@@ -85,6 +85,7 @@ zsh tools/deploy.sh --probe                    # 真账号：真 CDN 多快、�
    —— tag 要一起推：清单从 master 取，更新包从 tag 取。
 3. `zsh tools/release.sh` 出 `dist/pikpak-tizen-x.y.z.wgt`（先跑全部检查和桌面走查，签完读回核对），`gh release create`，说明先英文、`---`、再中文、最后 sha256。
 4. 清 jsDelivr 的缓存，看三个更新地址是不是都到了新版本。
+- 不用管 Apps2Samsung 的社区目录（2026-12-27 收进去了，README 里推荐的装法）：它每天按 `releases/latest` 自己取新的 wgt，按 `pikpak-tizen-.*[.]wgt$` 挑资产，所以 wgt 要一直叫 `pikpak-tizen-<版本>.wgt`。
 - 签名的私钥和口令在 `~/.pikpak-tizen-update-key.pem`、`~/.pikpak-tizen-update-password`，**不进仓库**；丢了，装着的电视就再也收不到更新。
 - 发布包不能用 `SamsungBili` 签（证书里有账号邮箱、真名、DUID），`release.sh` 用一次性的作者证书并读回核对。
 

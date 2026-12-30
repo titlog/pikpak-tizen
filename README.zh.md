@@ -86,8 +86,11 @@ PikPak 不是每个地区都能用。你的网络上打不开它的 App 或网�
 
 1. 装好 [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung/releases)（Windows、macOS、Linux、Android 都有），打开。
 2. 选你的电视，或者填它的 IP。
-3. 从 [Releases](https://github.com/titlog/pikpak-tizen/releases/latest) 下载 `pikpak-tizen-<版本>.wgt`，在 Apps2Samsung 里选自定义 `.wgt`，安装。
+3. 在它的应用列表（社区目录）里找到 **PikPak**，安装。
 4. 电视上打开 PikPak，用手机相机扫码。
+
+社区目录每天从这里同步一次最新的发布包。想装目录还没同步到的新版本，或者某个指定版本：到
+[Releases](https://github.com/titlog/pikpak-tizen/releases/latest) 下载 `pikpak-tizen-<版本>.wgt`，第 3 步改选自定义 `.wgt`，选这个文件。
 
 **只有 iPhone？** Apps2Samsung 没有 iOS 版，借台电脑装一次就行，之后用不着了。
 

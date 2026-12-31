@@ -1,6 +1,6 @@
 /* 自动更新：有没有新版本、取下来、确认是我们签的、留给下次启动。下次启动跑不跑它由 boot.js 决定。
  *
- * 照搬 telegram-tizen 的 update.js（来龙去脉在那边的 docs/自动更新与诊断日志.md）。信任只来自一处：用私钥签过名的 manifest，
+ * 照搬 telegram-tizen 的 update.js（来龙去脉在那边的 docs/updates-and-diagnostics.md）。信任只来自一处：用私钥签过名的 manifest，
  * 公钥在 boot.js 里（ECDSA P-256、SHA-256）。manifest 写着更新包的 sha256 和大小，所以 manifest 的主机、
  * 更新包的主机都不必可信 —— GitHub、jsDelivr、被劫持的 DNS 在这个文件眼里一样：字节要么验得过，要么扔掉。
  * 引擎没有 crypto.subtle 的电视什么都验不了，所以永远不更新。

@@ -1,94 +1,98 @@
-# 三星电视（Tizen）上的 PikPak 客户端
+# PikPak client for Samsung TVs (Tizen)
 
-来由：telegram-tizen 的 issue #13（2026-12-25）—— 手机上把磁力丢进 PikPak，想在电视上直接点开看，不用投屏。
+Documentation in this repository is written in English; quoted log lines and UI strings stay in Chinese.
 
-平台结论（设备、证书、部署、日志通道、MSE、CSP 的坑）看 `../tizen-tv-notes/README.zh-CN.md` 和 `../telegram-tizen/CLAUDE.md`，
-这里不重复，只记 PikPak 自己的事。**只放结论和指针，不记流水账。**
+Origin: issue #13 of telegram-tizen (2026-12-25) — drop a magnet link into PikPak on the phone, then open it directly on the TV
+and watch, without casting.
+
+For the platform conclusions (device, certificates, deployment, log channel, the MSE and CSP pitfalls) see
+`../tizen-tv-notes/README.md` and `../telegram-tizen/CLAUDE.md`; they are not repeated here, this file only records what is
+PikPak's own. **Only conclusions and pointers, no running log of events.**
 
 ```
-app/js/app.js      界面和遥控器：扫码登录、左边一栏、网格、播放浮层、按住确认的菜单、字幕、下一集
-app/js/pikpak.js   PikPak 接口：设备码登录、续期、验证令牌、列目录、播放地址、播放记录、云下载、云端字幕
-app/js/cdn.js      CDN → 播放引擎的数据源：几条连接并发取、按顺序拼、过期重取地址、换主机
-app/js/store.js    本地记录（看到哪、每部片子的选择）和文件头缓存（IndexedDB）
-app/js/player.js   播放引擎（MSE），连同 mp4.js mkv.js ts.js frag.js subs.js 从 telegram-tizen 1.4.3 搬来，注释里的日期和电视编号是那边的
-app/js/boot.js     这次跑哪份代码：安装包的，还是验过签名的更新包。公钥在这里，它和 config.js 永远不随更新下发；**新脚本加进它的 SCRIPTS**
-app/js/update.js   查新版本、下载、验签名、存进 localStorage；醒来时换上
-app/js/diag.js     诊断日志：每行去掉身份记进一圈，出事或手动时上传；接收端和几个兄弟项目共用（../bilibili-tizen/server）
-app/js/i18n.js     中文 / 英文，中文原句当键
-app/js/compat.js   Chromium 63（Tizen 5.0）缺的 AbortController
-app/js/selftest.js 电视上的自测，deploy.sh --walk / --speed / --probe 才跑
-test/fake.mjs      假的 PikPak（接口 + CDN），能造签名过期、掐线、主机不出声、限速
-test/lan.mjs       同一个假 PikPak 开成局域网服务，电视上的应用连过来；按「往返 160ms、单连接 1.2MB/s」拖慢（RTT= RATE=）
-test/desk.mjs      电视自测的脚本先在桌面上跑一遍
-test/ui.mjs        桌面上走一遍整个应用（含自动更新从头到尾）；ONLY=<段> 只跑一段，LOG=1 看应用日志，截图在 logs/ui-*.png
-test/cdn.mjs       数据源对着造出来的线路逐字节核对；test/live.mjs 不登录，对着真的 PikPak 核对登录码和签名
+app/js/app.js      UI and remote: QR sign-in, the column on the left, grid, playback overlay, the hold-OK menu, subtitles, next episode
+app/js/pikpak.js   PikPak API: device-code sign-in, renewal, captcha tokens, directory listing, playback addresses, playback history, cloud downloads, cloud subtitles
+app/js/cdn.js      CDN → data source for the playback engine: fetches over several connections at once, joins in order, refetches the address on expiry, switches host
+app/js/store.js    local records (how far watched, the choices for each film) and the file-header cache (IndexedDB)
+app/js/player.js   playback engine (MSE), brought over from telegram-tizen 1.4.3 together with mp4.js mkv.js ts.js frag.js subs.js; the dates and TV codes in the comments are from there
+app/js/boot.js     which code runs this time: the installed package's, or an update bundle whose signature has been verified. The public key is here; it and config.js are never shipped with an update; **add new scripts to its SCRIPTS**
+app/js/update.js   checks for a new version, downloads, verifies the signature, stores it in localStorage; switches to it on wake
+app/js/diag.js     diagnostic log: every line goes into a ring with identity removed, uploaded on an incident or manually; the receiving end is shared with several sibling projects (../bilibili-tizen/server)
+app/js/i18n.js     Chinese / English, the original Chinese sentence is the key
+app/js/compat.js   AbortController, missing in Chromium 63 (Tizen 5.0)
+app/js/selftest.js self-test on the TV, runs only with deploy.sh --walk / --speed / --probe
+test/fake.mjs      a fake PikPak (API + CDN) that can produce expired signatures, cut connections, hosts that make no sound, throttling
+test/lan.mjs       the same fake PikPak opened as a LAN service that the app on the TV connects to; slowed down to "160ms round trip, 1.2MB/s per connection" (RTT= RATE=)
+test/desk.mjs      runs the TV self-test script on the desktop first
+test/ui.mjs        walks through the whole app on the desktop (including the auto-update from start to finish); ONLY=<section> runs just that section, LOG=1 shows the app log, screenshots in logs/ui-*.png
+test/cdn.mjs       checks the data source byte by byte against made-up lines; test/live.mjs checks the sign-in code and the signature against the real PikPak without signing in
 ```
 
-## 每次要用的
+## Needed every time
 
 ```bash
-node test/ui.mjs                               # 改了界面、接口、数据源、引擎之后；测试片见下
-node test/i18n.mjs                             # 改了界面上的字之后（deploy.sh 也卡着）
-node tools/collect.mjs | tee -a logs/app.log   # 收集器 :8095，先开
-zsh tools/deploy.sh                            # 检查、签名、装、启动；电视和证书的配置用 ~/.bilibili-tizen.conf
-node test/lan.mjs & zsh tools/deploy.sh --walk # 不用账号的电视走查（约 3 分钟，56 步，2026-12-27 全过）；测完装回正常构建
-zsh tools/deploy.sh --probe                    # 真账号：真 CDN 多快、原画和转码、AVPlay；要扫码登录；测完装回正常构建
+node test/ui.mjs                               # after changing the UI, API, data source or engine; test clips: see below
+node test/i18n.mjs                             # after changing text in the UI (deploy.sh gates on it too)
+node tools/collect.mjs | tee -a logs/app.log   # collector :8095, start it first
+zsh tools/deploy.sh                            # check, sign, install, launch; TV and certificate settings come from ~/.bilibili-tizen.conf
+node test/lan.mjs & zsh tools/deploy.sh --walk # walk-through on the TV without an account (about 3 minutes, 56 steps, all passed 2026-12-27); put the normal build back afterwards
+zsh tools/deploy.sh --probe                    # real account: how fast the real CDN is, original and transcoded, AVPlay; needs QR sign-in; put the normal build back afterwards
 ```
 
-- 测试片不进仓库：`test/media/tg` 是指到 `../telegram-tizen/test/media` 的链接，其余几个用 ffmpeg 从那里的 `a_h264_fast.mp4` 截、转（H.264 High、250 帧一个关键帧的 TS 就是 PikPak 转码档的样子）。
-- **电视待机时装得上、启动得了，应用一秒后就被挂起**，日志断在开头。先看 `curl http://<电视>:8001/api/v2/` 的 `PowerState`。
-- 测试构建不能留在电视上。提交信息用英文、不带 Claude 落款，用户说了才提交。
-- 日志里不许出现令牌、登录码、签名地址、磁力；文件名和搜索词包 `Diag.priv()`。`test/ui.mjs` 卡着前三样。
+- Test clips don't go into the repository: `test/media/tg` is a link pointing to `../telegram-tizen/test/media`, and the others are cut and converted with ffmpeg from `a_h264_fast.mp4` there (a TS in H.264 High with one keyframe per 250 frames is what PikPak's transcoded tiers look like).
+- **While the TV is in standby, installing works and launching works, but the app is suspended one second later**, and the log breaks off at the beginning. Look at `PowerState` in `curl http://<TV>:8001/api/v2/` first.
+- A test build must not stay on the TV. Commit messages in English, without Claude attribution; commit only when the user has said so.
+- Tokens, sign-in codes, signed addresses and magnet links must not appear in the log; wrap file names and search terms in `Diag.priv()`. `test/ui.mjs` gates on the first three.
 
-## PikPak 的规矩
+## PikPak's rules
 
-出处：rclone 的 pikpak 后端、NihilDigit/pikpak-kotlin 和它的 wiki（都是 MIT）。Piko 是 AGPL，**只看不抄**。
-下面标「实测」的是我们自己量的，其余是那边写的。
+Sources: rclone's pikpak backend, NihilDigit/pikpak-kotlin and its wiki (all MIT). Piko is AGPL: **read only, don't copy**.
+What is marked "measured" below we measured ourselves; the rest is what is written there.
 
-- **登录走设备码**（RFC 8628）：`user…/v1/auth/device/code` 要码，手机打开 `mypikpak.com/drive/qr-login?…&user_code=…` 确认，电视轮询 `/v1/auth/token`。
-  码 300 秒有效、2 秒问一次（实测）；没确认回 4050。身份用安卓客户端那组，设备码只有它走得通，而且不占「第三方应用」那 25% 流量。
-- 续期令牌**用一次换一个**，续完马上存。真死了的回答（4126 / invalid_grant / 401）才回扫码页；断网、限流、5xx 留着登录；别的 4xx 连着三次也回扫码页。
-- **续期不带 `client_secret`**（2026-12-29）：UA 是浏览器又带着它，一律 403 `permission_denied`。1.0.0 带了，登录约两小时后什么都放不了（NGMD-3MT4）。
-- 设备号跟着登录走：要码、续期、验证令牌都用同一个。
-- 接口回 `error_code 9` + `captcha_…`：按「方法:路径」要一个验证令牌（`captcha_sign` = 盐一轮轮 MD5），重发一次。9 也用在别的错误上，要看 `error` 是不是 captcha 开头。
-- 四个根域名（mypikpak.com / .net、pikpak.me、pikpakdrive.com）是同一套服务，连不上就换。
-- **没有按名字搜的接口**：取 `parent_id=*` 整个名单自己找。
-- 播放记录在 `/drive/v1/events`（`TYPE_PLAY`），一个文件一条，和手机上同一份；5 秒以内的第二次上报会被丢掉。
-- 播放地址约 24 小时有效，过期 CDN 回 403 空包。原画有两份（会员那份快得多），转码档是 MPEG-TS（H.264 + AAC）。
+- **Sign-in uses a device code** (RFC 8628): ask `user…/v1/auth/device/code` for a code, open `mypikpak.com/drive/qr-login?…&user_code=…` on the phone to confirm, and the TV polls `/v1/auth/token`.
+  The code is valid for 300 seconds, asked every 2 seconds (measured); without confirmation it returns 4050. The identity is the Android client's set: only that one works with device codes, and it doesn't use up the 25% of traffic for "third-party apps".
+- The refresh token is **exchanged for a new one on every use**; save it immediately after renewing. Only an answer that means it is really dead (4126 / invalid_grant / 401) goes back to the QR page; offline, rate limiting and 5xx keep the sign-in; any other 4xx three times in a row also goes back to the QR page.
+- **Renewal doesn't carry `client_secret`** (2026-12-29): with a browser UA and that included, it is always 403 `permission_denied`. 1.0.0 carried it, and about two hours after signing in nothing could be played (NGMD-3MT4).
+- The device ID goes with the sign-in: asking for the code, renewal and captcha tokens all use the same one.
+- When the API returns `error_code 9` + `captcha_…`: ask for a captcha token by "method:path" (`captcha_sign` = round after round of MD5 with the salts) and resend once. 9 is also used for other errors, so check whether `error` begins with captcha.
+- The four root domains (mypikpak.com / .net, pikpak.me, pikpakdrive.com) are the same service; switch when one can't be reached.
+- **There is no API to search by name**: fetch the whole list with `parent_id=*` and search it ourselves.
+- Playback history is in `/drive/v1/events` (`TYPE_PLAY`), one entry per file, the same history as on the phone; a second report within 5 seconds is thrown away.
+- Playback addresses are valid for about 24 hours; once expired, the CDN returns a 403 with an empty body. There are two copies of the original (the members' one is much faster); the transcoded tiers are MPEG-TS (H.264 + AAC).
 
-## CDN 和播放
+## CDN and playback
 
-- 接口和 CDN 都**不发 CORS 头**：widget 里 XHR 和 fetch 都读得到，CDN 的 403 也读得到状态码（2026-12-27 电视实测）。桌面测试要 `--disable-web-security`。
-- 从荷兰过去往返约 160ms、TLS 握手约 0.35 秒（开发机实测），一条连接快不了 —— 所以 `cdn.js` 并发取，整部片子一共不超过 6 条（引擎有时两路一起读，各算各的会超）。
-  CDN 只说 HTTP/1.1（实测），浏览器对一台主机最多 6 条；一个签名地址服务器最多让开 8 条，多了回 503。
-- **并发的 Range 请求要带 `Cache-Control: no-cache`**（2026-12-27）：浏览器的 HTTP 缓存对同一个地址加锁，不带的话几条请求一个一个排队，
-  6 条等于 1 条，首字节平均 1 秒全是在排队。桌面 Chrome 上 24 份 256KB：不带 3.7 秒、带了 0.6 秒；`no-store` 这个请求头不管用，`fetch` 的
-  `cache: "no-store"` 管用。起先看服务器那头「同时最多 2 条」，以为是三星电视限制了连接数、想摊到四个根域名上绕 ——
-  桌面 Chrome 上也是 2 条，才知道不是电视的事。`test/cdn.mjs` 卡着这个头。
-- 电视上量的（2026-12-27，`--speed`，往返 160ms、单连接 1.2MB/s）：1 条 0.81 MB/s，6 条 × 256KB 3.8，6 条 × 1MB 6.05；4K 10 位 HEVC（16 Mbps）1.5–2.4 秒出画面、
-  连放不丢帧。
-- 一份多大自己试（`cdn.js` 的 tuner）：256KB 起，更大的确实更快才放大，最大 1MB。有的机器一个请求超过 256KB 就压到几十 KB/s（wiki 11-10）。
-- `dl-z01a-*` 的地址换到同族别的主机照样能取；**`dl-a10b-*` 不能换**，回 206 但是空的。
-- 放哪一份：上次选的 → 原画 → 引擎拆不了的容器（avi、wmv、rmvb…）、解不了的编码、只有 DTS / TrueHD 声音的，改放最大的转码档。
+- Neither the API nor the CDN **sends CORS headers**: in the widget XHR and fetch can read the responses anyway, and the status code of the CDN's 403 can be read too (measured on the TV 2026-12-27). Desktop tests need `--disable-web-security`.
+- From the Netherlands the round trip is about 160ms and the TLS handshake about 0.35 seconds (measured on the development machine), so one connection can't be fast — which is why `cdn.js` fetches concurrently, with no more than 6 connections in total for the whole film (the engine sometimes reads along two paths at once, and counting each separately would exceed that).
+  The CDN only speaks HTTP/1.1 (measured), and the browser opens at most 6 connections to one host; for one signed address the server allows at most 8, beyond that it returns 503.
+- **Concurrent Range requests must carry `Cache-Control: no-cache`** (2026-12-27): the browser's HTTP cache locks per address, and without it the requests queue one after another,
+  6 connections equal 1, and the average 1 second to the first byte is all queueing. On desktop Chrome, 24 pieces of 256KB: 3.7 seconds without, 0.6 seconds with; the `no-store` request header doesn't help, `fetch`'s
+  `cache: "no-store"` does. At first, seeing "at most 2 at once" on the server side, we thought the Samsung TV limited the number of connections and wanted to get around it by spreading over the four root domains —
+  desktop Chrome also showed 2, and only then was it clear that it had nothing to do with the TV. `test/cdn.mjs` gates on this header.
+- Measured on the TV (2026-12-27, `--speed`, 160ms round trip, 1.2MB/s per connection): 1 connection 0.81 MB/s, 6 × 256KB 3.8, 6 × 1MB 6.05; 4K 10-bit HEVC (16 Mbps) first picture in 1.5–2.4 seconds,
+  continuous playback without dropped frames.
+- It finds the piece size by itself (the tuner in `cdn.js`): starts at 256KB, grows only if larger really is faster, 1MB at most. Some machines throttle to tens of KB/s as soon as one request exceeds 256KB (wiki 11-10).
+- An address on `dl-z01a-*` can still be fetched after switching to another host of the same family; **`dl-a10b-*` must not be switched**, it returns 206 but empty.
+- Which copy to play: the one chosen last time → the original → for containers the engine can't take apart (avi, wmv, rmvb…), codecs it can't decode, and files whose only audio is DTS / TrueHD, the largest transcoded tier instead.
 
-- `finish()` 认准是哪一部（2026-12-27）：上一部刚取完就换片，以前会把下一部的 MediaSource 结束掉。telegram-tizen 同一天也改了。
+- `finish()` makes sure which film it is for (2026-12-27): when switching films just as the previous one had finished fetching, it used to end the next film's MediaSource. telegram-tizen changed this the same day too.
 
-## 看到哪
+## How far watched
 
-本地每 5 秒记一次（`Store`，按内容编号 gcid，删了再存也认得），报给 PikPak 每 30 秒一次，暂停、退出时补一次。**太近的那次等够 6 秒再报**：
-暂停完马上退出，最后那个位置以前被服务器一声不响地丢了（电视走查抓到的）。
+Recorded locally every 5 seconds (`Store`, by the content ID gcid, so it is still recognised after deleting and saving again), reported to PikPak every 30 seconds, plus once on pause and on exit. **A report that comes too soon waits until a full 6 seconds have passed**:
+when exiting right after pausing, that last position used to be dropped by the server without a sound (caught by the TV walk-through).
 
-## 发版
+## Releasing
 
-1. 改 `app/config.xml` 的版本号和 `app/js/boot.js` 的 `PACKAGED_FALLBACK`（要一致），提交（英文，末尾带「; x.y.z」）。
-2. `node tools/update-release.mjs`，`git add update && git commit -m "Update bundle x.y.z" && git tag vx.y.z && git push origin master vx.y.z`
-   —— tag 要一起推：清单从 master 取，更新包从 tag 取。
-3. `zsh tools/release.sh` 出 `dist/pikpak-tizen-x.y.z.wgt`（先跑全部检查和桌面走查，签完读回核对），`gh release create`，说明先英文、`---`、再中文、最后 sha256。
-4. 清 jsDelivr 的缓存，看三个更新地址是不是都到了新版本。
-- 不用管 Apps2Samsung 的社区目录（2026-12-27 收进去了，README 里推荐的装法）：它每天按 `releases/latest` 自己取新的 wgt，按 `pikpak-tizen-.*[.]wgt$` 挑资产，所以 wgt 要一直叫 `pikpak-tizen-<版本>.wgt`。
-- 签名的私钥和口令在 `~/.pikpak-tizen-update-key.pem`、`~/.pikpak-tizen-update-password`，**不进仓库**；丢了，装着的电视就再也收不到更新。
-- 发布包不能用 `SamsungBili` 签（证书里有账号邮箱、真名、DUID），`release.sh` 用一次性的作者证书并读回核对。
+1. Change the version number in `app/config.xml` and `PACKAGED_FALLBACK` in `app/js/boot.js` (they must match), commit (in English, ending with "; x.y.z").
+2. `node tools/update-release.mjs`, `git add update && git commit -m "Update bundle x.y.z" && git tag vx.y.z && git push origin master vx.y.z`
+   — the tag must be pushed together with it: the manifest is fetched from master, the update bundle from the tag.
+3. `zsh tools/release.sh` produces `dist/pikpak-tizen-x.y.z.wgt` (it runs all checks and the desktop walk-through first, and reads the package back to verify it after signing), then `gh release create`, with notes in English first, `---`, then Chinese, and the sha256 last.
+4. Purge jsDelivr's cache and check that all three update addresses have reached the new version.
+- Apps2Samsung's community catalog needs no attention (included since 2026-12-27, the installation method recommended in the README): it fetches the new wgt by itself every day from `releases/latest`, picking the asset by `pikpak-tizen-.*[.]wgt$`, so the wgt must always be called `pikpak-tizen-<version>.wgt`.
+- The signing private key and its password are in `~/.pikpak-tizen-update-key.pem` and `~/.pikpak-tizen-update-password`, and **do not go into the repository**; if they are lost, TVs that already have the app will never receive an update again.
+- The release package must not be signed with `SamsungBili` (the certificate contains the account email, real name and DUID); `release.sh` uses a one-off author certificate and reads the package back to verify it.
 
-## 还没弄清的
+## Not yet clear
 
-- 真账号：真 CDN 从电视上取有多快、签名地址里的限速参数、转码档齐不齐、云端字幕的内容（`--probe`）。
+- Real account: how fast the real CDN is when fetched from the TV, the speed-limit parameters in the signed address, whether the transcoded tiers are all there, what the cloud subtitles contain (`--probe`).
